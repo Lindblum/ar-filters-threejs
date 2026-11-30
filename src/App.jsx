@@ -115,7 +115,7 @@ function useAppState() {
   const [xrResolution, setXRResolution] = useState(saved.xrResolution ?? XR_RESOLUTION.default); // Display → XR Resolution: the headset's framebuffer scale
   const [xrResolutionActive, setXRResolutionActive] = useState(null); // ...the running session's (null outside XR)
   const [menuOpen, setMenuOpen] = useState(saved.menuOpen ?? true); // shared by the windowed and XR panels
-  const [sections, setSections] = useState(saved.sections ?? ['depth', 'display']); // the open sections, see menu.js
+  const [sections, setSections] = useState((saved.sections ?? ['depth']).slice(0, 1)); // the open section (at most one: opening one closes the other), see menu.js
   const [dropdown, setDropdown] = useState(null); // the dropdown whose list is open
 
   const actions = useMemo(
@@ -125,7 +125,7 @@ function useAppState() {
       nextFilter: (step = 1) => setFilterName((f) => cycle(FILTERS, f, step)),
       toggleMenu: () => setMenuOpen((v) => !v),
       toggleSection: (id) => {
-        setSections((open) => (open.includes(id) ? open.filter((s) => s !== id) : [...open, id]));
+        setSections((open) => (open.includes(id) ? [] : [id])); // (one at a time, to save the panel's height: threejs-ui)
         setDropdown(null);
       },
       toggleDropdown: (id) => setDropdown((d) => (d === id ? null : id)),
