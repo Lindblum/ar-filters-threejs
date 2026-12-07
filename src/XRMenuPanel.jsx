@@ -226,7 +226,9 @@ function drawButtonFrame(ctx, r, { hot, disabled }) {
  */
 function drawSlider(ctx, r, hot, redraw) {
   const { item, track } = r;
-  drawButtonFrame(ctx, r, { hot: Boolean(hot) });
+  if (item.disabled) hot = null;
+  drawButtonFrame(ctx, r, { hot: Boolean(hot), disabled: item.disabled });
+  ctx.globalAlpha = item.disabled ? 0.4 : 1;
   const img = iconImage(item.icon, redraw);
   if (img.complete && img.naturalWidth) ctx.drawImage(img, r.x + INSET, r.y + (r.h - ICON) / 2, ICON, ICON);
   const { name, value } = splitLabel(item.label);
@@ -257,6 +259,7 @@ function drawSlider(ctx, r, hot, redraw) {
   ctx.arc(x, cy, KNOB / 2, 0, 2 * Math.PI);
   ctx.fillStyle = SLIDER_BLUE;
   ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 export function XRMenuPanel({ toggle, title, status, items, labels, sliderLabels, rows, open, onSelect, groupRef, ...groupProps }) {
@@ -500,7 +503,7 @@ export function XRMenuPanel({ toggle, title, status, items, labels, sliderLabels
     if (open && (py < clipTop || py > clipBottom)) return null;
     if (open) py += scrolled;
     const r = rects.find(inside);
-    if (r?.track) return sliderKey(r, px);
+    if (r?.track) return r.item.disabled ? null : sliderKey(r, px);
     return r && !r.guide && !r.item?.disabled && !r.option?.disabled ? r.id : null;
   };
   // toggle buttons, sections and dropdowns open and close (or switch the view): a stare fires them once

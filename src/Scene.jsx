@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { XRPanels } from './XRPanels.jsx';
 import { holding } from './grip.js';
 import { SideBySide } from './SideBySide.jsx';
+import { STEREO_VIEWS } from './menu.js';
 import { CameraBackground, CardboardRig } from './Cardboard.jsx';
 import { GazeReticle } from './Gaze.jsx';
 import { PhoneStereoXR } from './PhoneStereo.jsx';
@@ -143,7 +144,9 @@ export default function Scene({ state, panels, onSelect, phone }) {
       ) : (
         <Backdrop background={state.background} />
       )}
-      {state.view === 'sbs' && !immersive && <SideBySide />}
+      {STEREO_VIEWS.includes(state.view) && !immersive && (
+        <SideBySide full={state.view === 'sbsFull'} depth={state.stereoDepth} convergence={state.stereoConvergence} />
+      )}
       {phoneStereo && <PhoneStereoXR strength={state.strength} convergence={state.convergence} zoom={state.zoom} />}
       <Lights />
       {!inSession && <FloorGrid />}

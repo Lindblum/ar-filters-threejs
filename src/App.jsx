@@ -25,6 +25,8 @@ import {
   SECTION_PREFIX,
   SET_PREFIX,
   SLIDERS,
+  STEREO_CONVERGENCE,
+  STEREO_DEPTH,
   VOLUME,
   PICK_PREFIX,
   cycle,
@@ -37,8 +39,9 @@ import {
   splitLabel,
 } from './menu.js';
 
-// View Mode: Normal and 3D: SBS (half side-by-side, for 3D TVs and projectors)
-// are windowed.
+// View Mode: Normal and 3D: SBS (Half, for 3D TVs and projectors; Full, for
+// phone viewers like Cardboard) are windowed; Display → 3D Depth and 3D
+// Convergence set their eyes.
 // The XR views start a session, only from a tap, as browsers require, as in
 // the 4D viewer:
 //   XR: Headset (headsets) starts an AR session where supported (so every
@@ -108,6 +111,8 @@ function useAppState() {
   const [periphery, setPeriphery] = useState(saved.periphery ?? 'outfill'); // the phone viewer beyond the camera: 'black' | 'outfill'
   const [filter, setFilterName] = useState(saved.filter ?? 'none');
   const [background, setBackground] = useState(saved.background ?? 'passthrough'); // see menu.js BACKGROUNDS
+  const [stereoDepth, setStereoDepth] = useState(saved.stereoDepth ?? STEREO_DEPTH.default); // Display → 3D Depth (3D: SBS)
+  const [stereoConvergence, setStereoConvergence] = useState(saved.stereoConvergence ?? STEREO_CONVERGENCE.default); // Display → 3D Convergence, metres
   const [volume, setVolumeLevel] = useState(saved.volume ?? VOLUME.default); // Accessibility → Volume: every interface sound (the menu tick)
   const [textSize, setTextSize] = useState(saved.textSize ?? 1); // the panels' text and icons, a multiplier
   const [controllerGuide, setControllerGuide] = useState(saved.controllerGuide ?? false); // XR labels beside the controllers' buttons
@@ -137,6 +142,8 @@ function useAppState() {
           convergence: setConvergence,
           smoothing: setSmoothing,
           zoom: setZoom,
+          stereoDepth: setStereoDepth,
+          stereoConvergence: setStereoConvergence,
           volume: setVolumeLevel,
           textSize: setTextSize,
           xrResolution: setXRResolution,
@@ -159,6 +166,8 @@ function useAppState() {
     periphery,
     filter,
     background,
+    stereoDepth,
+    stereoConvergence,
     volume,
     textSize,
     controllerGuide,
@@ -171,7 +180,7 @@ function useAppState() {
   };
   useEffect(
     () => saveSettings(state),
-    [depthMode, smoothing, convergence, depthMesh, strength, zoom, periphery, filter, background, volume, textSize, controllerGuide, vsync, xrResolution, menuOpen, sections],
+    [depthMode, smoothing, convergence, depthMesh, strength, zoom, periphery, filter, background, stereoDepth, stereoConvergence, volume, textSize, controllerGuide, vsync, xrResolution, menuOpen, sections],
   );
   useEffect(() => setVolume(volume), [volume]);
   // (turned down in a session: shown at once, each eye drawn into that share of its framebuffer)
@@ -232,7 +241,7 @@ function trailingIcon(item) {
 function MenuSlider({ item, onSelect }) {
   const { min, max, step } = item.slider;
   return (
-    <label className={`menu-btn menu-slider${item.indent ? ' indent' : ''}`} title={item.title}>
+    <label className={`menu-btn menu-slider${item.indent ? ' indent' : ''}${item.disabled ? ' disabled' : ''}`} title={item.title}>
       <Icon name={item.icon} />
       <Label text={item.label} />
       <input
@@ -241,6 +250,7 @@ function MenuSlider({ item, onSelect }) {
         max={max}
         step={step}
         value={item.slider.value}
+        disabled={item.disabled}
         aria-label={splitLabel(item.label).name}
         onChange={(e) => onSelect(`${SET_PREFIX}${item.id}:${e.target.value}`)}
       />
@@ -502,7 +512,7 @@ export default function App() {
   const headset = useMemo(isHeadsetBrowser, []);
   const passthroughAvailable = Boolean(support.ar) || phone;
   const views = useMemo(() => availableViews({ phone, headset, xrSupported }), [phone, headset, xrSupported]);
-  const [screenView, setScreenView] = useState('normal'); // outside XR: 'normal' | 'sbs'
+  const [screenView, setScreenView] = useState('normal'); // outside XR: 'normal' | 'sbs' | 'sbsFull'
   const [phoneStereo, setPhoneStereo] = useState(true); // phone XR: two lens-corrected eyes
   const [handheld, setHandheld] = useState(false); // the motion-sensor view is showing (phones without AR)
   const inXR = sessionActive || handheld;

@@ -20,16 +20,17 @@ const BACKGROUND_LABELS = { passthrough: 'Passthrough (XR Only)' };
 const BACKGROUND_ICONS = { passthrough: 'passthrough' };
 
 /**
- * View Mode, in list order. Normal and 3D: SBS (half side-by-side, for 3D
- * TVs and projectors) are windowed. The rest are XR: XR: Headset on headsets; on
+ * View Mode, in list order. Normal and 3D: SBS (Half, for 3D TVs and
+ * projectors; Full, for phone viewers like Cardboard) are windowed. The rest are XR: XR: Headset on headsets; on
  * phones, XR: Phone AR (one view) and XR: Phone Viewer (two lens-corrected
  * eyes for a phone viewer), as in the 4D viewer.
  */
-export const VIEWS = ['normal', 'sbs', 'xr', 'phoneAR', 'phoneViewer'];
+export const VIEWS = ['normal', 'sbs', 'sbsFull', 'xr', 'phoneAR', 'phoneViewer'];
 export const XR_VIEWS = ['xr', 'phoneAR', 'phoneViewer'];
 const VIEW_LABELS = {
   normal: 'Normal',
-  sbs: '3D: SBS',
+  sbs: '3D: SBS (Half)',
+  sbsFull: '3D: SBS (Full)',
   xr: 'XR: Headset',
   phoneAR: 'XR: Phone AR',
   phoneViewer: 'XR: Phone Viewer',
@@ -37,12 +38,22 @@ const VIEW_LABELS = {
 const VIEW_ICONS = {
   normal: 'monitor',
   sbs: 'monitorSbs',
- 
+  sbsFull: 'monitorSbsFull',
   xr: 'vr',
   phoneAR: 'phone',
   phoneViewer: 'phoneViewer',
 };
-const STEREO_VIEWS = ['sbs'];
+/** The windowed stereo views (see SideBySide.jsx): 3D Depth and 3D Convergence set their eyes. */
+export const STEREO_VIEWS = ['sbs', 'sbsFull'];
+
+/** Display → 3D Depth: the eyes' separation, a share of the usual 64 mm, 0 (flat) to 200%. */
+export const STEREO_DEPTH = Object.freeze({ min: 0, max: 2, step: 0.1, default: 1 });
+
+/**
+ * Display → 3D Convergence: how far away, in metres, things sit at the
+ * screen's depth; nearer ones come out of it, farther ones go behind.
+ */
+export const STEREO_CONVERGENCE = Object.freeze({ min: 0.5, max: 20, step: 0.5, default: 10 });
 
 /**
  * The views this device can show. `env`: { phone, headset, xrSupported }. A
@@ -194,7 +205,7 @@ export const DROPDOWNS = ['depthMode', 'filter', 'periphery', 'background', 'vie
 export const TOGGLES = ['depthMesh', 'controllerGuide', 'vsync'];
 
 /** The sliders' ids. */
-export const SLIDERS = ['convergence', 'smoothing', 'strength', 'zoom', 'volume', 'textSize', 'xrResolution'];
+export const SLIDERS = ['convergence', 'smoothing', 'strength', 'stereoDepth', 'stereoConvergence', 'zoom', 'volume', 'textSize', 'xrResolution'];
 
 /** One-shot actions, by button id. */
 export const ACTIONS = [];
@@ -258,6 +269,8 @@ function depthItems(state) {
 }
 
 function displayItems(state, env) {
+  const screenStereo = STEREO_VIEWS.includes(state.view);
+  const inXRView = XR_VIEWS.includes(state.view);
   return [
     {
       id: 'view',
@@ -271,6 +284,24 @@ function displayItems(state, env) {
         VIEWS.map((v) => VIEW_ICONS[v]),
         VIEWS.map((v) => unavailableReason(env, 'view', v)),
       ),
+    },
+    {
+      id: 'stereoDepth',
+      label: `3D Depth: ${Math.round(state.stereoDepth * 100)}%`,
+      icon: 'stereoDepth',
+      disabled: !screenStereo,
+      title: screenStereo ? 'How far apart the eyes are: more for stronger 3D, 0% for flat' : 'Needs a 3D View Mode',
+      slider: { ...STEREO_DEPTH, value: state.stereoDepth },
+    },
+    {
+      id: 'stereoConvergence',
+      label: `3D Convergence: ${state.stereoConvergence.toFixed(1)} m`,
+      icon: 'stereoConvergence',
+      disabled: !screenStereo,
+      title: screenStereo
+        ? "The distance that sits at the screen's depth: nearer comes out of the screen, farther goes behind it"
+        : 'Needs a 3D View Mode',
+      slider: { ...STEREO_CONVERGENCE, value: state.stereoConvergence },
     },
     {
       id: 'background',
@@ -317,7 +348,10 @@ function displayItems(state, env) {
       id: 'xrResolution',
       label: `XR Resolution: ${Math.round(state.xrResolution * 100)}%${state.xrResolutionActive != null && state.xrResolution !== state.xrResolutionActive ? ' (on release)' : ''}`,
       icon: 'xrResolution',
-      title: "The headset's resolution: lower draws faster (changed in XR, the session restarts at the new size when you let go)",
+      disabled: !inXRView,
+      title: inXRView
+        ? "The headset's resolution: lower draws faster (changed in XR, the session restarts at the new size when you let go)"
+        : 'Needs an XR View Mode',
       slider: { ...XR_RESOLUTION, value: state.xrResolution },
     },
   ];
@@ -437,6 +471,8 @@ const SAMPLE_STATE = {
   filter: FILTERS[0],
   background: BACKGROUNDS[0],
   view: 'normal',
+  stereoDepth: 1,
+  stereoConvergence: 10,
   volume: 1,
   textSize: 1,
   vsync: true,
@@ -474,6 +510,8 @@ function collectLabels(env) {
     ...FILTERS.map((filter) => ({ filter })),
     ...BACKGROUNDS.map((background) => ({ background })),
     ...VIEWS.map((view) => ({ view })),
+    ...sliderValues(STEREO_DEPTH).map((stereoDepth) => ({ stereoDepth })),
+    ...sliderValues(STEREO_CONVERGENCE).map((stereoConvergence) => ({ stereoConvergence })),
     ...sliderValues(VOLUME).map((volume) => ({ volume })),
     ...sliderValues(TEXT_SIZE).map((textSize) => ({ textSize })),
     ...sliderValues(XR_RESOLUTION).map((xrResolution) => ({ xrResolution })),

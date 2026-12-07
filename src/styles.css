@@ -102,6 +102,8 @@ button:hover { background: rgba(255, 255, 255, 0.16); }
 }
 /* a slider: its name and value, then the track, as wide in every slider (as in xr-music-threejs) */
 .menu-btn.menu-slider { cursor: default; }
+.menu-btn.menu-slider.disabled { opacity: 0.45; }
+.menu-slider input[type='range']:disabled { cursor: default; }
 .menu-slider input[type='range'] { flex: none; width: calc(120px * var(--text-scale)); margin: 0; accent-color: #5aa0ff; cursor: pointer; }
 .menu-sizer .menu-slider input[type='range'] { visibility: hidden; }
 /* a section's settings, indented beneath its button */
