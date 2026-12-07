@@ -6,7 +6,7 @@
 
 import { FILTERS } from './filters.js';
 import { XR_RESOLUTION } from './xrResolution.js';
-import { BACKGROUNDS, CONVERGENCE, STEREO_CONVERGENCE, STEREO_DEPTH, DEPTH_MODES, PERIPHERIES, SECTIONS, SMOOTHING, STRENGTH, TEXT_SIZE, VOLUME, ZOOM } from './menu.js';
+import { BACKGROUNDS, STEREO_CONVERGENCE, STEREO_DEPTH, DEPTH_MODES, PERIPHERIES, SECTIONS, SMOOTHING, TEXT_SIZE, VOLUME, ZOOM } from './menu.js';
 
 const COOKIE = 'ar-filters-settings';
 const MAX_AGE = 60 * 60 * 24 * 365; // seconds: a year
@@ -19,8 +19,6 @@ const VALID = {
   depthMode: oneOf(DEPTH_MODES),
   depthMesh: (v) => typeof v === 'boolean',
   smoothing: inRange(SMOOTHING),
-  convergence: inRange(CONVERGENCE),
-  strength: inRange(STRENGTH),
   zoom: inRange(ZOOM),
   periphery: oneOf(PERIPHERIES),
   filter: oneOf(FILTERS),

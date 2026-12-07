@@ -147,7 +147,7 @@ export default function Scene({ state, panels, onSelect, phone }) {
       {STEREO_VIEWS.includes(state.view) && !immersive && (
         <SideBySide full={state.view === 'sbsFull'} depth={state.stereoDepth} convergence={state.stereoConvergence} />
       )}
-      {phoneStereo && <PhoneStereoXR strength={state.strength} convergence={state.convergence} zoom={state.zoom} />}
+      {phoneStereo && <PhoneStereoXR zoom={state.zoom} />}
       <Lights />
       {!inSession && <FloorGrid />}
       <DepthSource mode={state.depthMode} smoothing={state.smoothing} />

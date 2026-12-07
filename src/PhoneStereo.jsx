@@ -74,20 +74,17 @@ function fillZoom(lens) {
 }
 
 /**
- * `strength`: the eyes' separation, times the viewer's lens spacing (1: true
- * to scale). `convergence`: where the eyes meet, in dioptres (0: parallel,
- * at infinity). `zoom`: 0..1, how far to magnify both eyes alike, from the
+ * The eyes true to scale: as far apart as the viewer's lenses, parallel
+ * (meeting at infinity), as the lenses expect. `zoom`: 0..1, how far to magnify both eyes alike, from the
  * camera's actual field of view, true to scale (the depth passthrough's dome
  * fills the periphery), to its image filling them (see fillZoom). The
  * magnification goes geometrically between the two, so each step of the
  * slider magnifies by the same factor.
  */
-export function PhoneStereoXR({ strength = 1, convergence = 0, zoom = 0 }) {
+export function PhoneStereoXR({ zoom = 0 }) {
   const gl = useThree((s) => s.gl);
   const lens = useMemo(() => new CardboardLens(), []);
   useEffect(() => () => lens.dispose(), [lens]);
-  lens.ipdScale = strength;
-  lens.convergence = convergence;
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
 

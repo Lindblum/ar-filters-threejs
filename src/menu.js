@@ -154,18 +154,6 @@ function sliderValues(spec) {
   return Array.from({ length: steps + 1 }, (_, i) => sliderValue(spec, i / steps));
 }
 
-/** Depth → 3D Strength: the eyes' separation, times true scale. */
-export const STRENGTH = { min: 0, max: 3, step: 0.25 };
-const strengthLabel = (s) => `${s}×`;
-
-/**
- * Depth → Convergence: the distance the phone viewer's eyes meet at, in
- * dioptres (1 / metres), so the slider is even in disparity. 0 (∞) is true
- * to life: the eyes parallel, as the viewer's lenses expect.
- */
-export const CONVERGENCE = { min: 0, max: 2, step: 0.1 };
-const convergenceLabel = (d) => (d > 0 ? `${Number((1 / d).toPrecision(2))} m` : '∞');
-
 /** Depth → Smoothing: how much of the past is averaged into each depth frame, 0..1 (see depth/smooth.js). */
 export const SMOOTHING = { min: 0, max: 1, step: 0.05 };
 const smoothingLabel = (s) => (s > 0 ? `${Math.round(s * 100)}%` : 'Off');
@@ -205,7 +193,7 @@ export const DROPDOWNS = ['depthMode', 'filter', 'periphery', 'background', 'vie
 export const TOGGLES = ['depthMesh', 'controllerGuide', 'vsync'];
 
 /** The sliders' ids. */
-export const SLIDERS = ['convergence', 'smoothing', 'strength', 'stereoDepth', 'stereoConvergence', 'zoom', 'volume', 'textSize', 'xrResolution'];
+export const SLIDERS = ['smoothing', 'stereoDepth', 'stereoConvergence', 'zoom', 'volume', 'textSize', 'xrResolution'];
 
 /** One-shot actions, by button id. */
 export const ACTIONS = [];
@@ -244,26 +232,11 @@ function depthItems(state) {
       dropdown: dropdown(state, 'depthMode', DEPTH_MODES.map((m) => DEPTH_MODE_LABELS[m]), DEPTH_MODES.indexOf(state.depthMode)),
     },
     {
-      id: 'convergence',
-      label: `Convergence: ${convergenceLabel(state.convergence)}`,
-      icon: 'convergence',
-      title:
-        'Where the eyes meet in the phone viewer: ∞ is true to life; nearer brings close things to a comfortable focus but puts the distance out of reach',
-      slider: { ...CONVERGENCE, value: state.convergence },
-    },
-    {
       id: 'smoothing',
       label: `Smoothing: ${smoothingLabel(state.smoothing)}`,
       icon: 'smoothing',
       title: 'Averages depth over recent frames to steady it; a real change (something moving) comes through at once',
       slider: { ...SMOOTHING, value: state.smoothing },
-    },
-    {
-      id: 'strength',
-      label: `3D Strength: ${strengthLabel(state.strength)}`,
-      icon: 'eye',
-      title: "The eyes' separation in the phone viewer: 1× is true to scale, more exaggerates depth",
-      slider: { ...STRENGTH, value: state.strength },
     },
   ];
 }
@@ -464,8 +437,6 @@ export function panelModels(state, env, { status, labels, sliderLabels, inXR }) 
 const SAMPLE_STATE = {
   depthMode: DEPTH_MODES[0],
   smoothing: 0.5,
-  convergence: 0,
-  strength: 1,
   zoom: 0,
   periphery: PERIPHERIES[1],
   filter: FILTERS[0],
@@ -502,8 +473,6 @@ function collectLabels(env) {
   const base = { ...SAMPLE_STATE, depthMesh: true };
   const variants = [
     ...DEPTH_MODES.map((depthMode) => ({ depthMode })),
-    ...sliderValues(STRENGTH).map((strength) => ({ strength })),
-    ...sliderValues(CONVERGENCE).map((convergence) => ({ convergence })),
     ...sliderValues(SMOOTHING).map((smoothing) => ({ smoothing })),
     ...sliderValues(ZOOM).map((zoom) => ({ zoom })),
     ...PERIPHERIES.map((periphery) => ({ periphery })),

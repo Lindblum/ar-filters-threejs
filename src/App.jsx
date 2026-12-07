@@ -105,8 +105,6 @@ function useAppState() {
   const [depthMode, setDepthMode] = useState(saved.depthMode ?? 'auto'); // see depth/DepthSource.jsx
   const [depthMesh, setDepthMesh] = useState(saved.depthMesh ?? true); // the camera drawn at its depth, not flat
   const [smoothing, setSmoothing] = useState(saved.smoothing ?? 0.5); // how much of the past goes into each depth frame, see depth/smooth.js
-  const [convergence, setConvergence] = useState(saved.convergence ?? 0); // where the phone viewer's eyes meet, dioptres (0: ∞)
-  const [strength, setStrength] = useState(saved.strength ?? 1); // the phone viewer's eye separation, times true scale
   const [zoom, setZoom] = useState(saved.zoom ?? 0); // the phone viewer's magnification, 0 (actual FoV) .. 1 (fill), see PhoneStereo.jsx
   const [periphery, setPeriphery] = useState(saved.periphery ?? 'outfill'); // the phone viewer beyond the camera: 'black' | 'outfill'
   const [filter, setFilterName] = useState(saved.filter ?? 'none');
@@ -138,8 +136,6 @@ function useAppState() {
       /** A slider's new value. */
       set: (id, value) =>
         ({
-          strength: setStrength,
-          convergence: setConvergence,
           smoothing: setSmoothing,
           zoom: setZoom,
           stereoDepth: setStereoDepth,
@@ -159,9 +155,7 @@ function useAppState() {
   const state = {
     depthMode,
     smoothing,
-    convergence,
     depthMesh,
-    strength,
     zoom,
     periphery,
     filter,
@@ -180,7 +174,7 @@ function useAppState() {
   };
   useEffect(
     () => saveSettings(state),
-    [depthMode, smoothing, convergence, depthMesh, strength, zoom, periphery, filter, background, stereoDepth, stereoConvergence, volume, textSize, controllerGuide, vsync, xrResolution, menuOpen, sections],
+    [depthMode, smoothing, depthMesh, zoom, periphery, filter, background, stereoDepth, stereoConvergence, volume, textSize, controllerGuide, vsync, xrResolution, menuOpen, sections],
   );
   useEffect(() => setVolume(volume), [volume]);
   // (turned down in a session: shown at once, each eye drawn into that share of its framebuffer)
