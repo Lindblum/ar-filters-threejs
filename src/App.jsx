@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { XR, createXRStore, useXRSessionModeSupported } from '@react-three/xr';
 import Scene from './Scene.jsx';
@@ -113,6 +113,28 @@ function useAppState() {
   const [stereoConvergence, setStereoConvergence] = useState(saved.stereoConvergence ?? STEREO_CONVERGENCE.default); // Display → 3D Convergence, metres
   const [volume, setVolumeLevel] = useState(saved.volume ?? VOLUME.default); // Accessibility → Volume: every interface sound (the menu tick)
   const [textSize, setTextSize] = useState(saved.textSize ?? 1); // the panels' text and icons, a multiplier
+  // ...its windowed slider being dragged: only its label shows the new size, until it's let go (the panel
+  // growing under the pointer as it moved would move the slider under it too), as in physics-sandbox-threejs
+  // (the XR panel's sliders set in one press, so take it at once)
+  const [textSizeDragged, setTextSizeDragged] = useState(null);
+  const textSizeDrag = useRef(null);
+  const commitTextSize = useCallback(() => {
+    const v = textSizeDrag.current;
+    if (v == null) return;
+    textSizeDrag.current = null;
+    setTextSizeDragged(null);
+    setTextSize(v);
+  }, []);
+  useEffect(() => {
+    if (textSizeDragged == null) return;
+    // (let go anywhere: the slider may not hear it)
+    window.addEventListener('pointerup', commitTextSize);
+    window.addEventListener('pointercancel', commitTextSize);
+    return () => {
+      window.removeEventListener('pointerup', commitTextSize);
+      window.removeEventListener('pointercancel', commitTextSize);
+    };
+  }, [textSizeDragged != null, commitTextSize]); // eslint-disable-line react-hooks/exhaustive-deps
   const [controllerGuide, setControllerGuide] = useState(saved.controllerGuide ?? false); // XR labels beside the controllers' buttons
   const [vsync, setVSync] = useState(saved.vsync ?? true); // Display → VSync (see VSync.jsx)
   const [xrResolution, setXRResolution] = useState(saved.xrResolution ?? XR_RESOLUTION.default); // Display → XR Resolution: the headset's framebuffer scale
@@ -133,6 +155,9 @@ function useAppState() {
       },
       toggleDropdown: (id) => setDropdown((d) => (d === id ? null : id)),
       closeDropdown: () => setDropdown(null),
+      /** The windowed Text Size slider dragged to `v`, and let go (its value taken). */
+      dragTextSize: (v) => setTextSizeDragged((textSizeDrag.current = v)),
+      commitTextSize,
       /** A slider's new value. */
       set: (id, value) =>
         ({
@@ -164,6 +189,7 @@ function useAppState() {
     stereoConvergence,
     volume,
     textSize,
+    textSizeDragged,
     controllerGuide,
     vsync,
     xrResolution,
@@ -231,6 +257,10 @@ function trailingIcon(item) {
   return null;
 }
 
+/** The windowed Text Size slider's drag ("drag:textSize:<value>") and release: see useAppState's dragTextSize. */
+const DRAG_PREFIX = 'drag:';
+const DRAG_END = 'dragEnd:textSize';
+
 /** A slider row: icon, name and value, then the track (as wide in every slider, as in xr-music-threejs). */
 function MenuSlider({ item, onSelect }) {
   const { min, max, step } = item.slider;
@@ -246,7 +276,9 @@ function MenuSlider({ item, onSelect }) {
         value={item.slider.value}
         disabled={item.disabled}
         aria-label={splitLabel(item.label).name}
-        onChange={(e) => onSelect(`${SET_PREFIX}${item.id}:${e.target.value}`)}
+        onChange={(e) => onSelect(`${item.id === 'textSize' ? DRAG_PREFIX : SET_PREFIX}${item.id}:${e.target.value}`)}
+        onPointerUp={() => item.id === 'textSize' && onSelect(DRAG_END)}
+        onKeyUp={() => item.id === 'textSize' && onSelect(DRAG_END)}
       />
     </label>
   );
@@ -614,7 +646,7 @@ export default function App() {
   useEffect(() => (session ? watchXRInput(session) : undefined), [session]);
   const onSelect = (id) => {
     // (the menu tick, as in grid-game-threejs: every press, but not each step of a slider's drag)
-    if (!id.startsWith(SET_PREFIX)) playTick();
+    if (!id.startsWith(SET_PREFIX) && !id.startsWith(DRAG_PREFIX) && id !== DRAG_END) playTick();
     if (id === MENU_TOGGLE) actions.toggleMenu();
     else if (id === VIEW_TOGGLE) {
       const next = inXR ? 'normal' : viewPanelTarget(env);
@@ -629,7 +661,11 @@ export default function App() {
         actions.closeDropdown();
         selectView(choice);
       } else actions.pick(dropdownId, choice);
-    } else if (id.startsWith(SET_PREFIX)) {
+    } else if (id.startsWith(DRAG_PREFIX)) {
+      const value = Number(id.slice(`${DRAG_PREFIX}textSize:`.length));
+      if (Number.isFinite(value)) actions.dragTextSize(value);
+    } else if (id === DRAG_END) actions.commitTextSize();
+    else if (id.startsWith(SET_PREFIX)) {
       const [sliderId, value] = id.slice(SET_PREFIX.length).split(':');
       if (SLIDERS.includes(sliderId) && Number.isFinite(Number(value))) actions.set(sliderId, Number(value));
     } else if (DROPDOWNS.includes(id)) actions.toggleDropdown(id);
@@ -671,7 +707,7 @@ export default function App() {
     () => possibleSliderLabels({ xrSupported, passthroughAvailable, views }),
     [xrSupported, passthroughAvailable, views],
   );
-  const panels = panelModels({ ...state, view }, env, { status, labels, sliderLabels, inXR });
+  const panels = panelModels({ ...state, ...(state.textSizeDragged != null && { textSize: state.textSizeDragged }), view }, env, { status, labels, sliderLabels, inXR });
   const notes = [
     error && { text: error, error: true },
   ].filter(Boolean);
